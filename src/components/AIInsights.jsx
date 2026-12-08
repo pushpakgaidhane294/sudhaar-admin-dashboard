@@ -54,20 +54,22 @@ export default function AIInsights({ reports = [] }) {
       return "Street Lights";
     }
 
-    return "Other";
+    return null;
   };
 
-  // Count complaints category-wise
+  // Count only supported complaint categories
   const categories = {
     Garbage: 0,
     Potholes: 0,
     "Street Lights": 0,
-    Other: 0,
   };
 
   reports.forEach((report) => {
     const category = getCategory(report.type);
-    categories[category]++;
+
+    if (category) {
+      categories[category]++;
+    }
   });
 
   // Find the highest complaint category
@@ -90,18 +92,6 @@ export default function AIInsights({ reports = [] }) {
     total === 0
       ? 0
       : Math.round((completed / total) * 100);
-
-  // Dynamic recommendation
-  const recommendation =
-    total === 0
-      ? "No complaint data is available for analysis yet."
-      : reported > 0
-      ? `Focus on reviewing the ${reported} reported complaints and monitor ${highest} issues closely.`
-      : working > 0
-      ? `Monitor the ${working} complaints currently being worked on and ensure timely completion.`
-      : completed === total
-      ? "All complaints have been completed. Continue monitoring new reports."
-      : `Monitor ${highest} complaints and allocate resources according to the current workload.`;
 
   return (
     <Card
@@ -165,20 +155,6 @@ export default function AIInsights({ reports = [] }) {
 
           <Typography variant="body2">
             Completed: <b>{completed}</b>
-          </Typography>
-
-          <Typography variant="body2">
-            Other Category: <b>{categories.Other}</b>
-          </Typography>
-
-          <Divider />
-
-          <Typography color="text.secondary" fontWeight="bold">
-            💡 Recommendation
-          </Typography>
-
-          <Typography variant="body2">
-            {recommendation}
           </Typography>
         </Stack>
       </CardContent>
