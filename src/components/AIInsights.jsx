@@ -1,66 +1,114 @@
+
 import {
-    Alert,
-    Card,
-    CardContent,
-    Divider,
-    LinearProgress,
-    Stack,
-    Typography,
+  Alert,
+  Card,
+  CardContent,
+  Divider,
+  LinearProgress,
+  Stack,
+  Typography,
 } from "@mui/material";
 
-export default function AIInsights({ reports }) {
+export default function AIInsights({ reports = [] }) {
   const total = reports.length;
 
-  const pending = reports.filter(
-    (r) => r.status === 0
+  // Complaint status counts
+  // 0 = Reported, 1 = Validated, 2 = Working, 3 = Completed
+
+  const reported = reports.filter(
+    (r) => Number(r.status) === 0
   ).length;
 
-  const progress = reports.filter(
-    (r) => r.status === 1
+  const validated = reports.filter(
+    (r) => Number(r.status) === 1
+  ).length;
+
+  const working = reports.filter(
+    (r) => Number(r.status) === 2
   ).length;
 
   const completed = reports.filter(
-    (r) => r.status === 2
+    (r) => Number(r.status) === 3
   ).length;
 
-  const potholes = reports.filter(
-    (r) => r.type === "Pothole"
-  ).length;
+  // Normalize complaint category names
+  const getCategory = (type = "") => {
+    const value = String(type).toLowerCase().trim();
 
-  const garbage = reports.filter(
-    (r) => r.type === "Garbage"
-  ).length;
+    if (value.includes("garbage")) {
+      return "Garbage";
+    }
 
-  const lights = reports.filter(
-    (r) =>
-      r.type === "Street Light" ||
-      r.type === "Streetlight"
-  ).length;
+    if (
+      value.includes("pothole") ||
+      value.includes("road")
+    ) {
+      return "Potholes";
+    }
 
+    if (
+      value.includes("streetlight") ||
+      value.includes("street light") ||
+      value.includes("street-light")
+    ) {
+      return "Street Lights";
+    }
+
+    return "Other";
+  };
+
+  // Count complaints category-wise
+  const categories = {
+    Garbage: 0,
+    Potholes: 0,
+    "Street Lights": 0,
+    Other: 0,
+  };
+
+  reports.forEach((report) => {
+    const category = getCategory(report.type);
+    categories[category]++;
+  });
+
+  // Find the highest complaint category
+  const maxCount = Math.max(...Object.values(categories));
+
+  const highestCategories =
+    maxCount > 0
+      ? Object.entries(categories)
+          .filter(([, count]) => count === maxCount)
+          .map(([category]) => category)
+      : [];
+
+  const highest =
+    highestCategories.length > 0
+      ? highestCategories.join(" and ")
+      : "No complaints";
+
+  // Calculate completion percentage
   const completion =
     total === 0
       ? 0
       : Math.round((completed / total) * 100);
 
-  let highest = "Potholes";
-  let highestValue = potholes;
-
-  if (garbage > highestValue) {
-    highest = "Garbage";
-    highestValue = garbage;
-  }
-
-  if (lights > highestValue) {
-    highest = "Street Lights";
-    highestValue = lights;
-  }
+  // Dynamic recommendation
+  const recommendation =
+    total === 0
+      ? "No complaint data is available for analysis yet."
+      : reported > 0
+      ? `Focus on reviewing the ${reported} reported complaints and monitor ${highest} issues closely.`
+      : working > 0
+      ? `Monitor the ${working} complaints currently being worked on and ensure timely completion.`
+      : completed === total
+      ? "All complaints have been completed. Continue monitoring new reports."
+      : `Monitor ${highest} complaints and allocate resources according to the current workload.`;
 
   return (
     <Card
       sx={{
         borderRadius: 4,
         boxShadow: 3,
-        height: 420,
+        minHeight: 420,
       }}
     >
       <CardContent sx={{ p: 3 }}>
@@ -69,21 +117,20 @@ export default function AIInsights({ reports }) {
           fontWeight="bold"
           gutterBottom
         >
-          🤖 AI Insights
+          🤖 Complaint Insights
         </Typography>
 
         <Divider sx={{ mb: 2 }} />
 
         <Stack spacing={2}>
-
           <Alert severity="info">
-            Highest Complaint:
+            Highest Complaint Category:
             <b> {highest}</b>
           </Alert>
 
           <Alert severity="warning">
-            Pending Complaints:
-            <b> {pending}</b>
+            Reported / Pending Complaints:
+            <b> {reported}</b>
           </Alert>
 
           <Alert severity="success">
@@ -92,7 +139,7 @@ export default function AIInsights({ reports }) {
           </Alert>
 
           <Typography fontWeight="bold">
-            Overall Progress
+            Overall Completion Progress
           </Typography>
 
           <LinearProgress
@@ -105,26 +152,34 @@ export default function AIInsights({ reports }) {
           />
 
           <Typography variant="body2">
-            Total : <b>{total}</b>
+            Total Complaints: <b>{total}</b>
           </Typography>
 
           <Typography variant="body2">
-            In Progress : <b>{progress}</b>
+            Validated: <b>{validated}</b>
+          </Typography>
+
+          <Typography variant="body2">
+            Working: <b>{working}</b>
+          </Typography>
+
+          <Typography variant="body2">
+            Completed: <b>{completed}</b>
+          </Typography>
+
+          <Typography variant="body2">
+            Other Category: <b>{categories.Other}</b>
           </Typography>
 
           <Divider />
 
-          <Typography color="text.secondary">
+          <Typography color="text.secondary" fontWeight="bold">
             💡 Recommendation
           </Typography>
 
           <Typography variant="body2">
-            Deploy additional workers to
-            <b> {highest}</b> complaints to
-            reduce pending cases and improve
-            completion rate.
+            {recommendation}
           </Typography>
-
         </Stack>
       </CardContent>
     </Card>
